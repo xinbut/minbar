@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} — محاولة مفتوحة{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:40px">
+  <div class="card" style="max-width:640px;margin:0 auto;text-align:center;padding:34px 28px">
+    <span class="pill pill-gold">تنبيه</span>
+    <h1 style="margin:14px 0 10px;font-size:24px">هذه المحاولة مفتوحة في نافذة أو جهاز آخر</h1>
+    {% if allow_takeover %}
+    <p style="color:var(--ink-soft);margin:0 0 8px">
+      اختبار «{{ quiz.title }}» تُستكمل محاولته الآن من مكان آخر، ولا يمكن الإجابة من هنا في نفس الوقت.
+      أغلق النافذة أو الجهاز الآخر، ثم اضغط الزر التالي لاستكمال المحاولة من هنا.
+    </p>
+    <p style="color:var(--ink-soft);margin:0 0 20px;font-size:13.5px">
+      كل استكمال من مكان آخر يُسجَّل في تقرير المحاولة الذي يراه المعلّم.
+    </p>
+    <form method="post" action="{% url 'core:attempt_takeover' attempt.id %}" style="margin:0">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">استكمال المحاولة من هنا</button>
+    </form>
+    {% else %}
+    <p style="color:var(--ink-soft);margin:0 0 8px">
+      اختبار «{{ quiz.title }}» مفتوح الآن في نافذة أو جهاز آخر، والمعلّم اختار أن تُستكمل المحاولة من هناك.
+      أكمل الاختبار من تلك النافذة. ولو أغلقتها، انتظر دقيقتين ثم أعد فتح الصفحة من هنا.
+    </p>
+    {% endif %}
+    <div style="margin-top:12px">
+      <a class="btn btn-ghost btn-sm" href="{% url 'core:course_detail' quiz.course.slug %}">رجوع للدورة</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

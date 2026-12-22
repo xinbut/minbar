@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}لوحة المعلّم — منبر{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>لوحة المعلّم</h1><p>أضف الدورات والدروس والأسئلة من لوحة التحكم، ثم انشر الاختبار.</p></div>
+  <a class="btn btn-primary btn-sm" href="/admin/core/course/add/">+ دورة جديدة</a>
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><span>الدورات</span><b>{{ courses|length }}</b></div>
+  <div class="stat"><span>الطلاب</span><b>{{ students }}</b></div>
+  <div class="stat"><span>المحاولات</span><b>{{ attempts }}</b></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><div><h2>الدورات</h2><p>اضغط «تعديل» لإضافة الدروس والاختبارات.</p></div></div>
+  <div class="card" style="padding:8px">
+    <table class="table">
+      <thead><tr><th>الدورة</th><th>الدروس</th><th>الاختبارات</th><th>منشورة</th><th></th></tr></thead>
+      <tbody>
+      {% for course in courses %}
+        <tr>
+          <td><a href="{{ course.get_absolute_url }}">{{ course.title }}</a></td>
+          <td>{{ course.lessons_count }}</td>
+          <td>{{ course.quizzes_count }}</td>
+          <td>{% if course.is_published %}<span class="pill">نعم</span>{% else %}<span class="pill pill-muted">لا</span>{% endif %}</td>
+          <td><a class="btn btn-ghost btn-sm" href="/admin/core/course/{{ course.id }}/change/">تعديل</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">لا توجد دورات. ابدأ بدورة جديدة.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

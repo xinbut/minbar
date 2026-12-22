@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}لوحتي — منبر{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>أهلاً {{ user.first_name|default:user.username }}</h1>
+    <p>هذه نظرة سريعة على تقدّمك ودرجاتك.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{% url 'core:home' %}">تصفّح الدورات</a>
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><span>دوراتي</span><b>{{ stats.courses }}</b><small>دورة مسجّل بها</small></div>
+  <div class="stat"><span>اختبارات مكتملة</span><b>{{ stats.attempts }}</b><small>محاولة</small></div>
+  <div class="stat"><span>متوسط الدرجات</span><b>{% if stats.avg is not None %}<bdi dir="ltr">{{ stats.avg }}%</bdi>{% else %}—{% endif %}</b><small>من كل المحاولات</small></div>
+  <div class="stat"><span>أفضل درجة</span><b>{% if stats.best is not None %}<bdi dir="ltr">{{ stats.best }}%</bdi>{% else %}—{% endif %}</b><small>أعلى نتيجة وصلتها</small></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><div><h2>دوراتي</h2><p>أكمل الدروس واختبر نفسك في كل وحدة.</p></div></div>
+  {% if cards %}
+  <div class="grid-2">
+    {% for card in cards %}
+    <div class="card course-card">
+      <div class="meta-row" style="margin-top:0">
+        <span class="pill">{{ card.course.lessons_count }} دروس</span>
+        <span class="pill pill-muted">{{ card.course.quizzes_count }} اختبار</span>
+      </div>
+      <h3><a href="{{ card.course.get_absolute_url }}">{{ card.course.title }}</a></h3>
+      <div class="progress-row">
+        <div class="progress"><span style="width: {{ card.percent }}%"></span></div>
+        <div class="progress-label"><bdi dir="ltr">{{ card.done }}/{{ card.total }}</bdi> · <bdi dir="ltr">{{ card.percent }}%</bdi></div>
+      </div>
+      <div class="meta-row" style="margin-top:14px">
+        <span>محاولات: {{ card.attempts }}</span>
+        <span>أفضل درجة: {% if card.best is not None %}<bdi dir="ltr">{{ card.best }}%</bdi>{% else %}—{% endif %}</span>
+      </div>
+      <div class="meta-row" style="margin-top:10px">
+        <a class="btn btn-primary btn-sm" href="{{ card.course.get_absolute_url }}">متابعة الدورة</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty"><b>لم تسجّل في أي دورة بعد</b>اختر دورة من الصفحة الرئيسية وابدأ.</div>
+  {% endif %}
+</section>
+
+{% if recent %}
+<section class="section">
+  <div class="section-head"><div><h2>آخر نتائج الاختبارات</h2></div></div>
+  <div class="card" style="padding:8px 8px">
+    <table class="table">
+      <thead><tr><th>الاختبار</th><th>الدورة</th><th>الدرجة</th><th>النتيجة</th><th>التاريخ</th></tr></thead>
+      <tbody>
+      {% for a in recent %}
+        <tr>
+          <td><a href="{% url 'core:quiz_result' a.id %}">{{ a.quiz.title }}</a></td>
+          <td>{{ a.quiz.course.title }}</td>
+          <td class="score-badge"><span dir="ltr">{{ a.score }}/{{ a.max_score }}</span> · <bdi dir="ltr">{{ a.percent }}%</bdi></td>
+          <td>{% if a.passed %}<span class="answer-ok">ناجح</span>{% else %}<span class="answer-bad">لم ينجح</span>{% endif %}</td>
+          <td>{{ a.finished_at|date:"j F Y" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if available %}
+<section class="section">
+  <div class="section-head"><div><h2>دورات متاحة للتسجيل</h2></div></div>
+  <div class="grid-3">
+    {% for course in available %}
+    <a class="card card-hover course-card" href="{{ course.get_absolute_url }}">
+      <div class="course-thumb"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f6b93b" stroke-width="1.6" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5"/><path d="M8.5 7.5h6M8.5 10.5h4"/></svg></div>
+      <h3>{{ course.title }}</h3>
+      <p>{{ course.short_description|truncatechars:80 }}</p>
+      <div class="meta-row"><span>{{ course.lessons_count }} دروس</span><span>{{ course.quizzes_count }} اختبار</span></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

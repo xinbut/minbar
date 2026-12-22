@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}إنشاء حساب — منبر{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-side">
+    <h2>انضم إلى منبر</h2>
+    <p>حساب مجاني، وتقدّم محفوظ لكل دورة.</p>
+    <ul>
+      <li><i>✓</i> دورات منظمة في دروس قصيرة</li>
+      <li><i>✓</i> اختبارات اختيار من متعدد بتصحيح تلقائي</li>
+      <li><i>✓</i> نتيجة فورية بعد كل اختبار</li>
+    </ul>
+  </div>
+  <div class="auth-form">
+    <h1>إنشاء حساب طالب</h1>
+    <p class="sub">بالبريد الإلكتروني ورقم الهاتف. هنبعتلك كود تأكيد على بريدك لتكمّل الدخول.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">إنشاء الحساب وإرسال الكود</button>
+    </form>
+    <p class="form-foot">لديك حساب؟ <a href="{% url 'core:login' %}">تسجيل الدخول</a></p>
+  </div>
+</div>
+{% endblock %}

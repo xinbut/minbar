@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">تعليم أونلاين بالعربي</span>
+    <h1>منصتك التعليمية جاهزة<br>دروس، اختبارات، <em>ودرجات فورية</em></h1>
+    <p>أنشئ دوراتك، أضف أسئلة اختيار من متعدد، ودع الطلاب يتدرّبون ويحصلون على درجاتهم لحظة الإجابة.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{% url 'core:signup' %}">ابدأ كطالب</a>
+      <a class="btn btn-ghost" href="/admin/">دخول المعلّم</a>
+    </div>
+  </div>
+  <div class="hero-art">
+    <div class="art-label">لوحة الطالب</div>
+    <div class="art-title">تقدّمك في الدورة</div>
+    <div class="art-row"><span>الدروس المكتملة</span><b dir="ltr">7 / 9</b></div>
+    <div class="art-row"><span>أفضل درجة</span><b>86%</b></div>
+    <div class="art-row" style="display:block">
+      <span>نسبة الإكمال</span>
+      <div class="art-bar"><span></span></div>
+    </div>
+    <div class="art-row" style="margin-bottom:0"><span>آخر اختبار</span><b>ناجح ✓</b></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <h2>كيف تعمل المنصة</h2>
+      <p>ثلاث خطوات من التسجيل إلى أول نتيجة.</p>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">١</div>
+      <h4>سجّل وأنشئ حسابك</h4>
+      <p>حساب طالب باسمك، وتسجيل في الدورة التي تريدها بضغطة واحدة.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">٢</div>
+      <h4>ذاكر وأدِّ الاختبار</h4>
+      <p>اقرأ الدروس ثم أجب على أسئلة الاختبار. التصحيح فوري والدرجة تظهر مباشرة.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">٣</div>
+      <h4>تابع تقدّمك ودرجاتك</h4>
+      <p>كل محاولة تُسجَّل بدرجتها، وتشوف نسبة إكمالك لكل دورة في لوحتك.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <h2>الدورات المتاحة</h2>
+      <p>اختر دورة وابدأ الآن.</p>
+    </div>
+  </div>
+  {% if courses %}
+  <div class="grid-3">
+    {% for course in courses %}
+    <a class="card card-hover course-card" href="{{ course.get_absolute_url }}">
+      <div class="course-thumb"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f6b93b" stroke-width="1.6" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5"/><path d="M8.5 7.5h6M8.5 10.5h4"/></svg></div>
+      <h3>{{ course.title }}</h3>
+      <p>{{ course.short_description|default:course.description|truncatechars:90 }}</p>
+      <div class="meta-row">
+        <span>{{ course.lessons_count }} دروس</span>
+        <span>{{ course.quizzes_count }} اختبار</span>
+        <span>{{ course.questions_count }} سؤال</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty"><b>لا توجد دورات منشورة بعد</b>أنشئ أول دورة من لوحة التحكم.</div>
+  {% endif %}
+</section>
+{% endblock %}

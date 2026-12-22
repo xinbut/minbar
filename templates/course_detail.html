@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} — منبر{% endblock %}
+{% block content %}
+<div class="course-hero">
+  <div class="meta-row" style="margin-top:0">
+    <span class="pill">{{ course.lessons_count }} دروس</span>
+    <span class="pill">{{ course.quizzes_count }} اختبار</span>
+    {% if course.teacher_name %}<span class="pill">المعلّم: {{ course.teacher_name }}</span>{% endif %}
+  </div>
+  <h1>{{ course.title }}</h1>
+  <p>{{ course.description|default:course.short_description }}</p>
+  {% if user.is_authenticated %}
+    {% if enrolled %}
+      <div class="meta-row" style="align-items:center">
+        <div class="progress" style="max-width:280px;background:rgba(255,255,255,.18)"><span style="width: {{ progress.percent }}%"></span></div>
+        <span style="font-size:13px;color:rgba(255,255,255,.8)"><bdi dir="ltr">{{ progress.done }}/{{ progress.total }}</bdi> دروس · <bdi dir="ltr">{{ progress.percent }}%</bdi></span>
+      </div>
+    {% else %}
+      <form method="post" action="{% url 'core:enroll' course.slug %}">
+        {% csrf_token %}
+        <button class="btn btn-saffron" type="submit">سجّل في الدورة</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <a class="btn btn-saffron" href="{% url 'core:login' %}?next={{ request.path }}">سجّل الدخول للتسجيل</a>
+  {% endif %}
+</div>
+
+<div class="grid-2" style="align-items:start">
+  <section>
+    <div class="section-head" style="margin-bottom:14px"><div><h2 style="font-size:22px">محتوى الدورة</h2></div></div>
+    <ul class="lesson-list">
+      {% for lesson in course.lessons.all %}
+      <li class="lesson-item {% if lesson.id in completed_lessons %}done{% endif %}">
+        <span class="lesson-num">{% if lesson.id in completed_lessons %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+        <div>
+          <div class="t">{{ lesson.title }}</div>
+          <div class="s">{% if lesson.id in completed_lessons %}تم الإكمال{% else %}درس{% endif %}</div>
+        </div>
+        {% if enrolled %}<a class="go" href="{% url 'core:lesson' lesson.id %}">فتح</a>{% endif %}
+      </li>
+      {% empty %}
+      <li class="lesson-item"><span class="lesson-num">—</span><div class="t">لم تُضف دروس بعد</div></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <div class="section-head" style="margin-bottom:14px"><div><h2 style="font-size:22px">الاختبارات</h2></div></div>
+    {% for item in quizzes %}
+    <div class="card" style="margin-bottom:12px">
+      <div class="meta-row" style="margin-top:0">
+        <span class="pill">{{ item.quiz.questions.count }} أسئلة</span>
+        <span class="pill pill-muted">النجاح <bdi dir="ltr">{{ item.quiz.pass_mark }}%</bdi></span>
+        {% if item.best %}<span class="pill {% if item.best.passed %}pill-gold{% endif %}">أفضل درجة <bdi dir="ltr">{{ item.best.percent }}%</bdi></span>{% endif %}
+      </div>
+      <h3 style="margin:8px 0 6px;font-size:18px">{{ item.quiz.title }}</h3>
+      <p style="color:var(--ink-soft);font-size:14px;margin:0 0 12px">{{ item.quiz.description|default:"اختبار قصير لقياس فهمك للدورة." }}</p>
+      {% if enrolled %}
+        <a class="btn btn-primary btn-sm" href="{% url 'core:quiz_take' item.quiz.id %}">{% if item.best %}أعد المحاولة{% else %}ابدأ الاختبار{% endif %}</a>
+      {% else %}
+        <span class="pill pill-muted">سجّل في الدورة للاختبار</span>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="card empty" style="padding:24px">لا توجد اختبارات منشورة بعد.</div>
+    {% endfor %}
+
+  </section>
+</div>
+{% endblock %}

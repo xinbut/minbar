@@ -1,0 +1,161 @@
+/* منبر — تلوين لوحة التحكم بألوان الموقع (كحلي + ذهبي) */
+
+/* ---- المتغيّرات: نستبدل لوحة ألوان جانغو الفاتحة والغامقة بلوحة الموقع ---- */
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  --primary: #0b2447;
+  --secondary: #10294d;
+  --accent: #f6b93b;
+  --primary-fg: #ffffff;
+
+  --body-fg: #e9f1ff;
+  --body-bg: #071c37;
+  --body-quiet-color: #a8bfdd;
+  --body-loud-color: #ffffff;
+  --body-medium-color: #cfe0f7;
+
+  --header-color: #f6b93b;
+  --header-branding-color: #ffffff;
+  --header-bg: #061528;
+  --header-link-color: #ffd479;
+
+  --breadcrumbs-fg: #cfdcef;
+  --breadcrumbs-link-fg: #ffffff;
+  --breadcrumbs-bg: #10294d;
+
+  --link-fg: #ffd479;
+  --link-hover-color: #ffffff;
+  --link-selected-fg: #ffffff;
+  --link-hover-bg: rgba(246, 185, 59, .12);
+
+  --hairline-color: #22406b;
+  --border-color: #22406b;
+
+  --darkened-bg: #0b2244;
+  --selected-bg: #133059;
+  --selected-row: #0e2547;
+
+  --button-fg: #ffffff;
+  --button-bg: #0b2447;
+  --button-hover-bg: #14335f;
+  --button-hover-color: #ffffff;
+  --default-button-bg: #f6b93b;
+  --default-button-hover-bg: #ffd479;
+  --default-button-color: #16223a;
+  --default-button-hover-color: #16223a;
+  --close-button-bg: #5c718f;
+  --close-button-hover-bg: #45566e;
+  --delete-button-bg: #a33425;
+  --delete-button-hover-bg: #86291c;
+}
+
+/* ---- الهيكل العام ---- */
+body {
+  background: #071c37 !important;
+  background-image:
+    radial-gradient(900px 520px at 90% -10%, rgba(32, 96, 165, .40), transparent 60%),
+    linear-gradient(180deg, #081e3a 0%, #071c37 100%) !important;
+  color: var(--body-fg);
+  font-family: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+}
+#header { background: #061528; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+#branding h1, #branding h1 a:link, #branding h1 a:visited { color: #fff; font-weight: 800; }
+#user-tools, #user-tools a { color: #cfdcef; }
+#user-tools a:hover { color: #ffd479; }
+div.breadcrumbs { background: #10294d; color: #cfdcef; }
+div.breadcrumbs a { color: #ffd479; }
+
+/* ---- الوحدات والجداول ---- */
+.module, .inline-group, fieldset.module {
+  background: #0e2547;
+  border: 1px solid #22406b;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.module h2, .module caption, .inline-group h2 {
+  background: #133059; color: #fff; font-weight: 700;
+  border-bottom: 1px solid #22406b;
+}
+.module table, table { background: transparent; }
+thead th, tfoot td {
+  background: #10294d; color: #e9f1ff;
+  border-bottom: 1px solid #22406b;
+}
+tbody th, tbody td, tr.form-row td, tr.form-row th { border-color: #1d3a63; color: #e9f1ff; }
+tbody tr:nth-child(even) { background: rgba(255, 255, 255, .02); }
+tr.selected { background: #133059 !important; }
+.row1, .row2 { background: transparent; }
+td a, th a { color: #ffd479; }
+td a:hover, th a:hover { color: #fff; }
+
+/* ---- الحقول ---- */
+input, textarea, select, .vTextField, .vURLField {
+  background: #0a1f3c; color: #eef4ff;
+  border: 1px solid #2b4c7d; border-radius: 9px;
+}
+input:focus, textarea:focus, select:focus {
+  outline: 2px solid rgba(246, 185, 59, .55); outline-offset: 1px; border-color: #f6b93b;
+}
+input[type=checkbox], input[type=radio] { accent-color: #f6b93b; }
+.readonly { color: #e9f1ff; }
+.help, p.help, .helptext, span.helptext, .description, fieldset .description {
+  color: #a8bfdd !important; font-size: 12.5px;
+}
+.form-row { border-bottom: 1px solid #1d3a63; }
+.aligned label { color: #cfe0f7; }
+.errorlist { color: #ff8f80; }
+.errornote {
+  background: rgba(255, 143, 128, .12); border: 1px solid rgba(255, 143, 128, .5);
+  color: #ffb3a8; border-radius: 10px;
+}
+.messagelist li {
+  background: #0e2547; color: #eef4ff; border: 1px solid #22406b; border-radius: 10px;
+}
+.messagelist li.success { border-color: rgba(126, 226, 184, .5); }
+
+/* ---- الأزرار ---- */
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  background: #0b2447; color: #fff; border-radius: 9px; border: 1px solid #2b4c7d;
+  padding: 9px 16px;
+}
+.button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover {
+  background: #14335f; color: #fff;
+}
+.button.default, input[type=submit].default, .submit-row input.default {
+  background: #f6b93b; color: #16223a; border-color: #f6b93b; font-weight: 700;
+}
+.button.default:hover, input[type=submit].default:hover, .submit-row input.default:hover {
+  background: #ffd479; color: #16223a;
+}
+.submit-row {
+  background: #0b2244; border: 1px solid #22406b; border-radius: 12px;
+}
+.submit-row a.deletelink { background: #a33425; color: #fff; }
+.object-tools a:link, .object-tools a:visited {
+  background: #0b2447; color: #fff; border: 1px solid #2b4c7d; border-radius: 999px;
+}
+.object-tools a:hover { background: #14335f; }
+
+/* ---- قوائم التصفية والترقيم ---- */
+#changelist-filter { background: #0e2547; border: 1px solid #22406b; border-radius: 14px; }
+#changelist-filter h2 { background: #133059; color: #fff; }
+#changelist-filter h3, #changelist-filter li { color: #cfe0f7; }
+#changelist-filter a { color: #ffd479; }
+#changelist-filter li.selected a { color: #fff; font-weight: 700; }
+.paginator { background: #0e2547; border-color: #22406b; color: #cfe0f7; }
+.paginator a:link, .paginator a:visited { background: #0b2447; color: #fff; }
+#changelist .actions { background: #0b2244; border-color: #22406b; color: #cfe0f7; }
+#toolbar { background: #0e2547; border-color: #22406b; }
+
+/* ---- التقويم (حقول التاريخ) ---- */
+.calendarbox, .clockbox { background: #0e2547; border: 1px solid #22406b; }
+.calendarbox .calendarnav-previous, .calendarbox .calendarnav-next { color: #ffd479; }
+.calendar caption, .calendarbox h2 { background: #133059; color: #fff; }
+.calendar td a { color: #e9f1ff; }
+.calendar td.today a { background: #f6b93b; color: #16223a; }
+.datetimeshortcuts a { color: #ffd479; }
+
+/* ---- سجل المخالفات داخل صفحة المحاولة ---- */
+.inline-group .tabular table thead th { background: #10294d; }
+.inline-group .tabular tr.has_original td { background: rgba(255, 255, 255, .02); }

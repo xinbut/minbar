@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} — منبر{% endblock %}
+{% block content %}
+<div class="quiz-head">
+  <div>
+    <span class="pill">{{ quiz.course.title }}</span>
+    <h1 style="margin:8px 0 4px;font-size:26px">{{ quiz.title }}</h1>
+    <p style="margin:0;color:var(--ink-soft);font-size:14.5px">{{ quiz.description|default:"اختر إجابة واحدة لكل سؤال ثم اضغط إرسال." }}</p>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:13px;color:var(--ink-soft)">عدد الأسئلة</div>
+    <div style="font-size:26px;font-weight:800">{{ questions|length }}</div>
+    <div class="pill pill-muted" style="margin-top:4px">النجاح <bdi dir="ltr">{{ quiz.pass_mark }}%</bdi></div>
+  </div>
+</div>
+
+<div class="monitor-bar">
+  <span class="monitor-dot" aria-hidden="true"></span>
+  <span>الاختبار مُراقَب: كل خروج من صفحة الاختبار يُسجَّل ويُبلَّغ للمعلّم.</span>
+  <span class="pill pill-monitor" id="warnChip">الإنذارات: <bdi dir="ltr">{{ attempt.warnings }} / {{ max_warnings }}</bdi></span>
+</div>
+
+<div id="quizApp"
+     data-attempt="{{ attempt.id }}"
+     data-warnings="{{ attempt.warnings }}"
+     data-max="{{ max_warnings }}"
+     data-hello="{% url 'core:attempt_hello' attempt.id %}"
+     data-ping="{% url 'core:attempt_ping' attempt.id %}"
+     data-violation="{% url 'core:attempt_violation' attempt.id %}"
+     data-result="{% url 'core:quiz_result' attempt.id %}"
+     data-takeover="{% url 'core:attempt_takeover' attempt.id %}">
+
+<form method="post" id="quizForm">
+  {% csrf_token %}
+  <div class="wizard-bar">
+    <span class="wizard-count" id="wizCount">سؤال 1 من {{ questions|length }}</span>
+    <div class="wizard-track"><span class="wizard-fill" id="wizBar" style="width:{% widthratio 1 questions|length 100 %}%"></span></div>
+  </div>
+  {% for question in questions %}
+  <div class="q-card wizard-step" data-step="{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
+    <div class="q-title"><span class="q-num">{{ forloop.counter }}</span><span>{{ question.text }}</span></div>
+    <div class="options">
+      {% for choice in question.choices.all %}
+      <label class="option">
+        <input type="radio" name="q_{{ question.id }}" value="{{ choice.id }}">
+        <span class="opt-text">{{ choice.text }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="quiz-actions">
+    <button class="btn btn-ghost" type="button" id="wizPrev" hidden>السؤال السابق</button>
+    <button class="btn btn-primary" type="button" id="wizNext">السؤال التالي</button>
+    <button class="btn btn-primary" type="submit" id="wizFinish" hidden>إنهاء الاختبار وتسليمه</button>
+    <a class="btn btn-ghost" href="{% url 'core:course_detail' quiz.course.slug %}">إلغاء</a>
+  </div>
+</form>
+</div>
+
+<!-- شاشة البداية: شرح القواعد بصراحة قبل بدء الاختبار -->
+<div class="overlay" id="startGate">
+  <div class="overlay-card">
+    <span class="pill pill-gold">قبل أن تبدأ</span>
+    <h2 style="margin:12px 0 6px">قواعد الاختبار</h2>
+    <ul class="rule-list">
+      <li>يُفضَّل البقاء في صفحة الاختبار. كل خروج منها يُسجَّل باسمك ووقته ويُبلَّغ للمعلّم.</li>
+      <li>بعد <b><bdi dir="ltr">{{ max_warnings }}</bdi> إنذارات</b> يُسلَّم الاختبار تلقائيًا وتُحتسب الإجابات المختارة حتى تلك اللحظة.</li>
+      <li>النسخ واللصق والزر الأيمن وتحديد النص معطّلة داخل الاختبار، ومحاولتها تُسجَّل.</li>
+      <li>يفتح الاختبار في وضع ملء الشاشة، والخروج منه يُسجَّل.</li>
+      <li>لا يمكن فتح نفس المحاولة في نافذة أو جهاز آخر في نفس الوقت.</li>
+    </ul>
+    <p class="honest-note">
+      بصراحة: لا يستطيع أي موقع أن يمنعك من مغادرة الصفحة أو من فتح تطبيق آخر، فالمتصفح لا يسمح بذلك.
+      ما يحدث هنا أن كل خروج يُسجَّل بالوقت ويظهر للمعلّم في تقرير المحاولة.
+    </p>
+    <div class="overlay-actions">
+      <button class="btn btn-primary" type="button" id="startBtn">ابدأ الاختبار</button>
+      <a class="btn btn-ghost" href="{% url 'core:course_detail' quiz.course.slug %}">رجوع للدورة</a>
+    </div>
+  </div>
+</div>
+
+<!-- تحذير عند الخروج من الصفحة -->
+<div class="overlay" id="warnModal" hidden>
+  <div class="overlay-card overlay-warn">
+    <div class="overlay-head">
+      <div class="warn-icon" aria-hidden="true">!</div>
+      <div>
+        <h2>تحذير: خرجت من صفحة الاختبار</h2>
+        <p class="overlay-sub">سُجِّل خروجك من صفحة الاختبار الآن، وسيظهر ذلك للمعلّم في تقرير المحاولة.</p>
+      </div>
+    </div>
+    <div class="warn-stats">
+      <span class="warn-count">الإنذارات المستخدمة: <b id="warnUsed" dir="ltr">1 / 3</b></span>
+      <span class="warn-left" id="warnLeft">متبقّي إنذارَان قبل التسليم التلقائي.</span>
+    </div>
+    <div class="overlay-actions">
+      <button class="btn btn-primary" type="button" id="warnContinue">متابعة الاختبار</button>
+    </div>
+  </div>
+</div>
+
+<!-- المحاولة مفتوحة في نافذة/جهاز آخر -->
+<div class="overlay" id="lockModal" hidden>
+  <div class="overlay-card overlay-lock">
+    <div class="overlay-head">
+      <div class="warn-icon danger" aria-hidden="true">!</div>
+      <div>
+        <h2 id="lockTitle">المحاولة مفتوحة في مكان آخر</h2>
+        <p class="overlay-sub" id="lockText" style="margin-bottom:14px">هذه المحاولة تُستكمل من نافذة أو جهاز آخر، فلا يمكن الإجابة من هنا. أغلق النافذة الأخرى ثم اضغط «استكمال هنا».</p>
+      </div>
+    </div>
+    <div class="overlay-actions">
+      <button class="btn btn-primary" type="button" id="lockTake">استكمال هنا</button>
+    </div>
+  </div>
+</div>
+
+<!-- تسليم تلقائي -->
+<div class="overlay" id="autoModal" hidden>
+  <div class="overlay-card overlay-warn">
+    <div class="overlay-head">
+      <div class="warn-icon" aria-hidden="true">!</div>
+      <div>
+        <h2>تم تسليم الاختبار تلقائيًا</h2>
+        <p class="overlay-sub">استهلكت كل الإنذارات المسموحة، فسُلِّم الاختبار بالإجابات المختارة حتى هذه اللحظة. جاري حساب الدرجة…</p>
+      </div>
+    </div>
+    <div class="overlay-actions"><span class="warn-left">سيتم نقلك لصفحة النتيجة بعد لحظات.</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var app = document.getElementById('quizApp');
+  if (!app) return;
+  var form = document.getElementById('quizForm');
+  var urlHello = app.dataset.hello;
+  var urlPing = app.dataset.ping;
+  var urlViolation = app.dataset.violation;
+  var resultUrl = app.dataset.result;
+  var takeoverUrl = app.dataset.takeover;
+
+  var maxWarnings = parseInt(app.dataset.max, 10) || 3;
+  var warnings = parseInt(app.dataset.warnings, 10) || 0;
+  var client = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  var started = false;
+  var finished = false;
+  var locked = false;
+  var lastLeaveAt = 0;
+
+  var gate = document.getElementById('startGate');
+  var warnModal = document.getElementById('warnModal');
+  var lockModal = document.getElementById('lockModal');
+  var autoModal = document.getElementById('autoModal');
+  var warnChip = document.getElementById('warnChip');
+
+  function csrf() {
+    var el = form.querySelector('input[name="csrfmiddlewaretoken"]');
+    return el ? el.value : '';
+  }
+
+  function payload(kind) {
+    var fd = new FormData(form);          // يحمل الإجابات المختارة حتى الآن
+    fd.set('client', client);
+    if (kind) fd.set('kind', kind);
+    return fd;
+  }
+
+  function post(url, kind) {
+    return fetch(url, {
+      method: 'POST',
+      body: payload(kind),
+      headers: { 'X-CSRFToken': csrf() },
+      credentials: 'same-origin'
+    }).then(function (r) { return r.json(); });
+  }
+
+  function renderChip() {
+    warnChip.innerHTML = 'الإنذارات: <bdi dir="ltr">' + warnings + ' / ' + maxWarnings + '</bdi>';
+    warnChip.classList.toggle('pill-danger', warnings > 0);
+  }
+
+  function showWarn() {
+    document.getElementById('warnUsed').textContent = warnings + ' / ' + maxWarnings;
+    var left = maxWarnings - warnings;
+    var txt = document.getElementById('warnLeft');
+    if (left === 1) txt.textContent = 'متبقّي إنذار واحد فقط، وبعده يُسلَّم الاختبار تلقائيًا.';
+    else if (left === 2) txt.textContent = 'متبقّي إنذارَان قبل التسليم التلقائي.';
+    else txt.textContent = 'متبقٍ ' + left + ' إنذارات قبل التسليم التلقائي.';
+    warnModal.hidden = false;
+  }
+
+  function goResult() {
+    finished = true;
+    autoModal.hidden = false;
+    setTimeout(function () { window.location.href = resultUrl; }, 2200);
+  }
+
+  function handleState(res) {
+    if (!res) return;
+    if (res.locked) { lockNow(res.blocked); return; }
+    if (typeof res.warnings === 'number') { warnings = res.warnings; renderChip(); }
+    if (typeof res.max === 'number') { maxWarnings = res.max; renderChip(); }
+    if (res.auto_submit || (res.finished && started)) { goResult(); return; }
+    if (res.finished && !started) { window.location.href = res.redirect || resultUrl; return; }
+    if (res.warnings !== undefined && !finished) showWarn();
+  }
+
+  function lockNow(blocked) {
+    locked = true;
+    lockModal.hidden = false;
+    if (blocked) {
+      document.getElementById('lockTitle').textContent = 'المحاولة مفتوحة في نافذة أخرى';
+      document.getElementById('lockText').textContent = 'هذه المحاولة مفتوحة الآن في نافذة أو جهاز آخر. أكمل الاختبار من هناك، ولا يمكن الإجابة من هنا.';
+      document.getElementById('lockTake').hidden = true;
+    }
+    Array.prototype.forEach.call(form.elements, function (el) { el.disabled = true; });
+  }
+
+  function record(kind, detail) {
+    if (!started || finished || locked) return;
+    post(urlViolation, kind).then(handleState).catch(function () {});
+  }
+
+  // ---- بدء الاختبار: ملء الشاشة + تسجيل النافذة الحالية ----
+  document.getElementById('startBtn').addEventListener('click', function () {
+    gate.hidden = true;
+    started = true;
+    var el = document.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (req) { try { req.call(el); } catch (e) {} }
+    post(urlHello).then(function (res) {
+      if (res && res.locked) { lockNow(res.blocked); return; }
+      if (res && res.warnings) { warnings = res.warnings; renderChip(); }
+      if (res && res.finished) { window.location.href = res.redirect || resultUrl; }
+    }).catch(function () {});
+  });
+
+  document.getElementById('warnContinue').addEventListener('click', function () {
+    warnModal.hidden = true;
+    var el = document.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (req && !document.fullscreenElement) { try { req.call(el); } catch (e) {} }
+  });
+
+  document.getElementById('lockTake').addEventListener('click', function () {
+    fetch(takeoverUrl, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf() },
+      credentials: 'same-origin'
+    }).then(function () { window.location.href = window.location.pathname; });
+  });
+
+  // ---- كشف الخروج: إخفاء التبويب، تبديل التطبيق، فقدان التركيز ----
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      lastLeaveAt = Date.now();
+      record('hidden');
+    }
+  });
+  window.addEventListener('blur', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - lastLeaveAt < 1500) return;
+    lastLeaveAt = Date.now();
+    record('blur');
+  });
+  document.addEventListener('fullscreenchange', function () {
+    if (!started || finished) return;
+    if (!document.fullscreenElement && Date.now() - lastLeaveAt > 1500) {
+      lastLeaveAt = Date.now();
+      record('fullscreen_exit');
+    }
+  });
+
+  // ---- منع النسخ واللصق والزر الأيمن وتحديد النص ----
+  function block(ev, kind) {
+    ev.preventDefault();
+    record(kind);
+    return false;
+  }
+  form.addEventListener('copy', function (e) { block(e, 'copy'); });
+  form.addEventListener('cut', function (e) { block(e, 'cut'); });
+  form.addEventListener('paste', function (e) { block(e, 'paste'); });
+  form.addEventListener('contextmenu', function (e) { block(e, 'contextmenu'); });
+  form.addEventListener('selectstart', function (e) { block(e, 'select'); });
+  form.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  form.style.webkitUserSelect = 'none';
+  form.style.userSelect = 'none';
+
+  // ---- نبضة: كشف فتح المحاولة في مكان آخر ----
+  setInterval(function () {
+    if (!started || finished) return;
+    post(urlPing).then(function (res) {
+      if (!res) return;
+      if (res.locked) { lockNow(res.blocked); return; }
+      if (res.finished) { goResult(); return; }
+      if (typeof res.warnings === 'number' && res.warnings > warnings) {
+        warnings = res.warnings; renderChip(); showWarn();
+      }
+    }).catch(function () {});
+  }, 20000);
+
+  // ---- التنقل بين الأسئلة: سؤال واحد في الشاشة ----
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.wizard-step'));
+  var wizIndex = 0;
+  var prevBtn = document.getElementById('wizPrev');
+  var nextBtn = document.getElementById('wizNext');
+  var finishBtn = document.getElementById('wizFinish');
+
+  function renderStep(scroll) {
+    steps.forEach(function (el, i) { el.hidden = i !== wizIndex; });
+    document.getElementById('wizCount').textContent = 'سؤال ' + (wizIndex + 1) + ' من ' + steps.length;
+    document.getElementById('wizBar').style.width = Math.round((wizIndex + 1) * 100 / steps.length) + '%';
+    prevBtn.hidden = wizIndex === 0;
+    nextBtn.hidden = wizIndex === steps.length - 1;
+    finishBtn.hidden = wizIndex !== steps.length - 1;
+    if (scroll) {
+      // نحرّك الصفحة فقط لو شريط التقدّم أو الأزرار خرجت من الشاشة
+      var bar = document.querySelector('.wizard-bar');
+      var rect = bar.getBoundingClientRect();
+      if (rect.top < 84 || rect.bottom > window.innerHeight) {
+        var top = rect.top + window.pageYOffset - 96;
+        window.scrollTo({ top: top < 0 ? 0 : top, behavior: 'smooth' });
+      }
+    }
+  }
+
+  nextBtn.addEventListener('click', function () {
+    if (wizIndex < steps.length - 1) { wizIndex += 1; renderStep(true); }
+  });
+  prevBtn.addEventListener('click', function () {
+    if (wizIndex > 0) { wizIndex -= 1; renderStep(true); }
+  });
+  finishBtn.addEventListener('click', function () {
+    if (locked || finished) return;
+    form.submit();
+  });
+
+  // إرسال عادي
+  form.addEventListener('submit', function () { finished = true; });
+  renderStep(false);
+  renderChip();
+})();
+</script>
+{% endblock %}

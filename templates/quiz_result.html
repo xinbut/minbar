@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}نتيجة {{ attempt.quiz.title }} — منبر{% endblock %}
+{% block content %}
+{% if attempt.auto_submitted %}
+<div class="monitor-bar" style="margin-top:18px;border-color:rgba(255,143,128,.45);background:linear-gradient(90deg,rgba(255,143,128,.14),rgba(255,143,128,.03))">
+  <span class="warn-icon" style="width:26px;height:26px;font-size:16px">!</span>
+  <span>سُلِّم هذا الاختبار <b>تلقائيًا</b> بعد استهلاك الإنذارات المسموحة، والإجابات المختارة حتى تلك اللحظة هي التي صُحّحت.</span>
+  <span class="pill pill-danger">الإنذارات: <bdi dir="ltr">{{ attempt.warnings }} / {{ attempt.quiz.max_warnings }}</bdi></span>
+</div>
+{% elif attempt.warnings %}
+<div class="monitor-bar" style="margin-top:18px">
+  <span class="monitor-dot" aria-hidden="true"></span>
+  <span>سُجِّل خروجك من صفحة الاختبار <b><bdi dir="ltr">{{ attempt.warnings }}</bdi></b> مرة أثناء هذه المحاولة، وهي مسجّلة في تقرير المحاولة.</span>
+</div>
+{% endif %}
+<div class="result-hero">
+  <div class="score-ring" style="--p: {{ attempt.percent }}">
+    <div><b><bdi dir="ltr">{{ attempt.percent }}%</bdi></b><span>{{ attempt.score }} من {{ attempt.max_score }}</span></div>
+  </div>
+  <div>
+    {% if attempt.passed %}
+      <p class="verdict-pass">مبروك، نجحت ✓</p>
+      <p style="color:var(--ink-soft);margin:0">درجتك {{ attempt.score }} من {{ attempt.max_score }} في «{{ attempt.quiz.title }}».</p>
+    {% else %}
+      <p class="verdict-fail">لم تصل لدرجة النجاح</p>
+      <p style="color:var(--ink-soft);margin:0">درجتك {{ attempt.score }} من {{ attempt.max_score }}، ودرجة النجاح <bdi dir="ltr">{{ attempt.quiz.pass_mark }}%</bdi>. راجع الدروس وأعد المحاولة.</p>
+    {% endif %}
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <a class="btn btn-primary btn-sm" href="{% url 'core:course_detail' attempt.quiz.course.slug %}">رجوع للدورة</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'core:quiz_take' attempt.quiz.id %}">إعادة المحاولة</a>
+    </div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="section-head"><div><h2>مراجعة الإجابات</h2><p>الإجابة الصحيحة معلّمة بعلامة ✓.</p></div></div>
+  <div class="card" style="padding:8px">
+    <table class="table">
+      <thead><tr><th>السؤال</th><th>إجابتك</th><th>الإجابة الصحيحة</th><th>النتيجة</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.answer.question.text }}</td>
+          <td>{% if row.answer.choice %}{{ row.answer.choice.text }}{% else %}<span style="color:var(--ink-soft)">بدون إجابة</span>{% endif %}</td>
+          <td>{{ row.correct.text|default:"—" }}</td>
+          <td>{% if row.answer.choice.is_correct %}<span class="answer-ok">صحيحة ✓</span>{% else %}<span class="answer-bad">خطأ ✕</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

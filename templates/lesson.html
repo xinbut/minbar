@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} — {{ lesson.course.title }}{% endblock %}
+{% block content %}
+<div style="padding-top:22px;font-size:14px;color:var(--ink-soft)">
+  <a href="{% url 'core:course_detail' lesson.course.slug %}">{{ lesson.course.title }}</a> / الدرس
+</div>
+<article class="article">
+  <span class="pill">الدرس {{ lesson.order }}</span>
+  <h1>{{ lesson.title }}</h1>
+  <div class="body">{{ lesson.content|linebreaks }}</div>
+  {% if lesson.video_url %}
+    <p><a class="btn btn-ghost btn-sm" href="{{ lesson.video_url }}" target="_blank" rel="noopener">▶ مشاهدة الفيديو</a></p>
+  {% endif %}
+  <div class="quiz-actions" style="margin-bottom:0">
+    {% if done %}
+      <span class="pill">تم إكمال هذا الدرس ✓</span>
+    {% else %}
+      <form method="post">{% csrf_token %}<button class="btn btn-primary" type="submit">علّم الدرس كمكتمل</button></form>
+    {% endif %}
+    {% if next_lesson %}<a class="btn btn-ghost" href="{% url 'core:lesson' next_lesson.id %}">الدرس التالي ←</a>{% endif %}
+  </div>
+</article>
+{% endblock %}

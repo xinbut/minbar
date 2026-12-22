@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}تأكيد البريد الإلكتروني — منبر{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-side">
+    <h2>خطوة أخيرة</h2>
+    <p>بعتنا كود من 6 أرقام على بريدك الإلكتروني. اكتبه هنا عشان نفتح حسابك.</p>
+    <ul>
+      <li><i>✓</i> الكود صالح {{ ttl }} دقائق ويُستخدم مرة واحدة</li>
+      <li><i>✓</i> لو مش لاقيه، بص في «الرسائل غير المرغوب فيها» (Spam)</li>
+      <li><i>✓</i> حسابك جاهز، وناقص بس تأكيد البريد</li>
+    </ul>
+  </div>
+  <div class="auth-form">
+    <h1>تأكيد البريد الإلكتروني</h1>
+    <p class="sub">أرسلنا الكود إلى <b dir="ltr">{{ email }}</b></p>
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      <div class="field">
+        <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+        {{ form.code }}
+        {% if form.code.errors %}{{ form.code.errors }}{% endif %}
+        <span class="help">6 أرقام. لو الكود انتهى اطلب واحد جديد من تحت.</span>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">تأكيد وفتح الحساب</button>
+    </form>
+
+    <form method="post" action="{% url 'core:resend_code' %}" style="margin-top:14px">
+      {% csrf_token %}
+      {% if can_resend %}
+        <button class="btn btn-ghost btn-block" type="submit">إرسال كود جديد</button>
+      {% else %}
+        <button class="btn btn-ghost btn-block" type="button" disabled>
+          {% if wait_seconds %}إرسال كود جديد بعد {{ wait_seconds }} ثانية{% else %}وصلت للحد الأقصى، جرّب بعد شوية{% endif %}
+        </button>
+      {% endif %}
+    </form>
+
+    <div class="verify-foot">
+      <span>البريد غلط؟</span>
+      <form method="post" action="{% url 'core:logout' %}">{% csrf_token %}
+        <button class="link-btn" type="submit">اخرج وابدأ من جديد</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

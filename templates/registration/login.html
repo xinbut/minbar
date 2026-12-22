@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}تسجيل الدخول — منبر{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-side">
+    <h2>أهلاً بعودتك</h2>
+    <p>سجّل دخولك لمتابعة دوراتك ودرجاتك.</p>
+    <ul>
+      <li><i>✓</i> تصحيح فوري للاختبارات</li>
+      <li><i>✓</i> متابعة نسبة إكمال كل دورة</li>
+      <li><i>✓</i> متابعة كل محاولاتك ودرجاتك</li>
+    </ul>
+  </div>
+  <div class="auth-form">
+    <h1>تسجيل الدخول</h1>
+    <p class="sub">اكتب بريدك الإلكتروني وكلمة المرور.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+        {{ form.username }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+        {{ form.password }}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">دخول</button>
+      <p class="form-foot" style="margin-top:10px">
+        <a href="{% url 'core:password_reset_request' %}">نسيت كلمة المرور؟</a>
+      </p>
+    </form>
+    <p class="form-foot">ليس لديك حساب؟ <a href="{% url 'core:signup' %}">أنشئ حسابًا جديدًا</a></p>
+  </div>
+</div>
+{% endblock %}
