@@ -1,10 +1,19 @@
 """إرسال البريد عبر واجهة HTTPS بدل SMTP.
 
 ليه؟ لأن Render في الخطة المجانية بيمنع الاتصال بمنافذ SMTP (25/465/587).
-فبنبعت عبر API على 443: Brevo أو Resend. اختَر المزوّد بمتغير EMAIL_API_PROVIDER،
-وحط المفتاح في EMAIL_API_KEY.
+فبنبعت عبر API على 443: Brevo أو Resend أو Mailjet.
+
+اختَر المزوّد بمتغير EMAIL_API_PROVIDER، وحط المفتاح في EMAIL_API_KEY:
+
+- brevo   : EMAIL_API_KEY = xkeysib-...                       (Settings ← SMTP & API ← API Keys)
+- resend  : EMAIL_API_KEY = re_...                            (resend.com ← API Keys)
+- mailjet : EMAIL_API_KEY = <API Key>:<Secret Key>             (Mailjet ← Account Settings ← REST API)
+
+ملحوظة: في mailjet لازم يكون الـ From (DEFAULT_FROM_EMAIL) عنوان متأكَّد في
+"Senders & Domains" في حساب Mailjet.
 """
 
+import base64
 import json
 import urllib.error
 import urllib.request
@@ -24,7 +33,7 @@ def _split_from(value):
 
 
 class HttpApiEmailBackend(BaseEmailBackend):
-    """Brevo / Resend عبر HTTPS (منفذ 443)."""
+    """Brevo / Resend / Mailjet عبر HTTPS (منفذ 443)."""
 
     timeout = 20
 
@@ -41,6 +50,26 @@ class HttpApiEmailBackend(BaseEmailBackend):
             }
             url = "https://api.resend.com/emails"
             headers = {"Authorization": f"Bearer {settings.EMAIL_API_KEY}"}
+        elif provider == "mailjet":
+            public_key, _, secret_key = (settings.EMAIL_API_KEY or "").partition(":")
+            if not public_key or not secret_key:
+                raise EmailApiError(
+                    "مفتاح Mailjet لازم يكون بالشكل: API_KEY:SECRET_KEY "
+                    "(الاتنين من Account Settings ← REST API)."
+                )
+            token = base64.b64encode(f"{public_key}:{secret_key}".encode("utf-8")).decode("ascii")
+            data = {
+                "Messages": [
+                    {
+                        "From": {"Email": address, "Name": name},
+                        "To": [{"Email": r} for r in recipients],
+                        "Subject": message.subject,
+                        "TextPart": body_text,
+                    }
+                ]
+            }
+            url = "https://api.mailjet.com/v3.1/send"
+            headers = {"Authorization": f"Basic {token}"}
         else:  # brevo (الافتراضي)
             data = {
                 "sender": {"email": address, "name": name},
@@ -68,6 +97,17 @@ class HttpApiEmailBackend(BaseEmailBackend):
         except urllib.error.URLError as error:
             raise EmailApiError(f"تعذّر الوصول لخدمة البريد: {error.reason}") from error
 
+    def _check_mailjet(self, body):
+        """Mailjet بيرجّع 200 حتى لو الرسالة اترفضت، فبنقرا الرد بنفسنا."""
+        try:
+            payload = json.loads(body or "{}")
+        except ValueError:
+            return
+        for item in payload.get("Messages") or []:
+            if str(item.get("Status") or "").lower() != "success":
+                reason = item.get("ErrorMessage") or item.get("StatusCode") or item
+                raise EmailApiError(f"Mailjet رفض الرسالة: {str(reason)[:200]}")
+
     def send_messages(self, email_messages):
         if not email_messages:
             return 0
@@ -77,6 +117,8 @@ class HttpApiEmailBackend(BaseEmailBackend):
         sent = 0
         for message in email_messages:
             url, headers, data = self._payload(message, provider)
-            self._post(url, headers, data)
+            _, body = self._post(url, headers, data)
+            if provider == "mailjet":
+                self._check_mailjet(body)
             sent += 1
         return sent
